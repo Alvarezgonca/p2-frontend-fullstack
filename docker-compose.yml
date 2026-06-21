@@ -1,0 +1,57 @@
+name: garagem-estilo-fullstack
+
+# Sobe a aplicacao inteira: frontend (nginx), API e os dois bancos.
+# O frontend fica em http://localhost:8080 e fala com a API pelo proxy /api.
+# A API tambem fica exposta em http://localhost:3000 (Swagger em /docs).
+services:
+  frontend:
+    build:
+      context: .
+      args:
+        VITE_API_URL: /api
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  api:
+    build: ../garagem-estilo-api
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET:-segredo-de-desenvolvimento}
+      JWT_EXPIRES: 1d
+      MONGO_URI: mongodb://mongo:27017/garagem
+      DB_DIALECT: postgres
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-usuarios}
+    depends_on:
+      - mongo
+      - postgres
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-usuarios}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
+  pg-data:
